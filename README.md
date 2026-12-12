@@ -25,11 +25,13 @@
 npx serve .
 ```
 
-الموقع كيحتوي على 4 سيمولاتورات فـ `dist/`:
+الموقع كيحتوي على 5 سيمولاتورات فـ `dist/`:
 `v8-live.html` (محرك V8)، `cessna-live.html` (ترس هبوط Cessna 337)،
-`strandbeest-live.html` (آلة Jansen)، و`agv.html` (روبوت AGV متنقل —
+`strandbeest-live.html` (آلة Jansen)، `agv.html` (روبوت AGV متنقل —
 المصدر ديالو فـ `machines\agv\`: حركيات تفاضلية، دورة تحميل/شحن/تفريغ،
-وضع يدوي، LiDAR، X-Ray). كلها HTML وحدة، offline، بلا إنترنت.
+وضع يدوي، LiDAR، X-Ray)، و`emo.html` (روبوت EMO المكتبي —
+المصدر ديالو فـ `machines\emo\`: وجه رقمي حي، رقص ومشي، تفكيك كامل،
+نقاط استكشاف). كلها HTML وحدة، offline، بلا إنترنت.
 
 ## إعادة البناء (من الـ skill)
 
