@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منصة السيمولاتورات ثلاثية الأبعاد</title>
+<style>
+  :root{
+    --bg:#eef1f4; --card:#ffffff; --ink:#17202a; --muted:#5b6b7a;
+    --accent:#e4572e; --accent2:#1f7a8c; --line:#d8dee5;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI", Tahoma, Arial, sans-serif; line-height:1.7;
+  }
+  header{
+    background:linear-gradient(135deg,#17202a,#243447); color:#fff;
+    padding:44px 20px 36px; text-align:center;
+  }
+  header h1{margin:0 0 8px; font-size:2rem}
+  header p{margin:0; color:#b9c6d4; font-size:1.05rem}
+  .badge{
+    display:inline-block; margin-top:16px; padding:4px 14px;
+    border:1px solid #3d556e; border-radius:999px;
+    color:#9fd8e8; font-size:.9rem;
+  }
+  main{max-width:1080px; margin:0 auto; padding:32px 20px 48px}
+  .grid{
+    display:grid; gap:20px;
+    grid-template-columns:repeat(auto-fit,minmax(290px,1fr));
+  }
+  .card{
+    background:var(--card); border:1px solid var(--line);
+    border-radius:var(--radius); padding:24px;
+    display:flex; flex-direction:column; gap:10px;
+    box-shadow:0 2px 10px rgba(23,32,42,.05);
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .card:hover{transform:translateY(-3px); box-shadow:0 8px 22px rgba(23,32,42,.12)}
+  .card .tag{
+    align-self:flex-start; font-size:.8rem; font-weight:700;
+    padding:2px 10px; border-radius:999px;
+    background:#fdeee7; color:var(--accent);
+  }
+  .card h2{margin:0; font-size:1.35rem}
+  .card p{margin:0; color:var(--muted)}
+  .card ul{margin:4px 0 0; padding-right:20px; color:var(--muted); font-size:.95rem}
+  .card a.btn{
+    margin-top:auto; text-align:center; text-decoration:none;
+    background:var(--accent); color:#fff; font-weight:700;
+    padding:11px 18px; border-radius:10px;
+  }
+  .card a.btn:hover{background:#c9471f}
+  .card.alt .tag{background:#e6f3f6; color:var(--accent2)}
+  .card.alt a.btn{background:var(--accent2)}
+  .card.alt a.btn:hover{background:#17616f}
+  .how{
+    margin-top:36px; background:var(--card); border:1px solid var(--line);
+    border-radius:var(--radius); padding:24px;
+  }
+  .how h2{margin-top:0}
+  .how code{
+    background:#eef1f4; border:1px solid var(--line); border-radius:6px;
+    padding:1px 7px; direction:ltr; display:inline-block;
+    font-family:Consolas, monospace; font-size:.9em;
+  }
+  .how ol{color:var(--muted)}
+  footer{
+    text-align:center; color:var(--muted); font-size:.9rem;
+    padding:0 20px 36px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>منصة السيمولاتورات ثلاثية الأبعاد</h1>
+  <p>آلات حقيقية كتفرّج، كتفكّك، وكتخدم قدام عينيك — صفحة HTML وحدة بلا إنترنت</p>
+  <span class="badge">مشروع Teardown — جاهز للبناء والتعديل</span>
+</header>
+
+<main>
+  <div class="grid">
+
+    <section class="card">
+      <span class="tag">محرك V8</span>
+      <h2>محرك V8 — زجاجي</h2>
+      <p>محرك ثماني السلندرات كيخدم بنظام الإشعال 1-8-4-3-6-5-7-2. الغرفة كتحترق داخل السلندر اللي كتتبّعو، والصمامات كيتحرّكو على الكامات ديالهم.</p>
+      <ul>
+        <li>وضعيات Glass / Section / Solid</li>
+        <li>رسم بياني لضغط الغرفة مع الكرنك</li>
+        <li>اختيار السلندر من ترتيب الإشعال</li>
+      </ul>
+      <a class="btn" href="dist/v8-live.html">افتح السيمولاتور</a>
+    </section>
+
+    <section class="card alt">
+      <span class="tag">طيران</span>
+      <h2>Cessna 337 — ترس الهبوط</h2>
+      <p>ترس الهبوط الرئيسي ديال طائرة Cessna 337 كيتطوى داخل الهيكل عند الإقلاع وكينزل عند الهبوط، على مسار طيران كامل.</p>
+      <ul>
+        <li>حركة وحدة: 201 مم كتدوّر ترس 32 سنّ بـ 180°</li>
+        <li>مراحل الطيران كمقاطع زمنية</li>
+        <li>مدرج كيمرّ من تحت الطائرة</li>
+      </ul>
+      <a class="btn" href="dist/cessna-live.html">افتح السيمولاتور</a>
+    </section>
+
+    <section class="card">
+      <span class="tag">ميكانيزم مشي</span>
+      <h2>Strandbeest</h2>
+      <p>آلة Theo Jansen اللي كتمشي على 20 رجل فوق الرمل، مدفوعة بالرياح. كل مفصل كيتبع من أطوال الروابط الحقيقية الأحد عشر.</p>
+      <ul>
+        <li>حلّال روابط دقيق (Jansen linkage)</li>
+        <li>سرعة الكرنك مدمجة من الرياح</li>
+        <li>رسم اتصال الأقدام العشرين مع الأرض</li>
+      </ul>
+      <a class="btn" href="dist/strandbeest-live.html">افتح السيمولاتور</a>
+    </section>
+
+    <section class="card alt">
+      <span class="tag">روبوت متنقل</span>
+      <h2>روبوت AGV — مستودع ذكي</h2>
+      <p>روبوت متنقل كيخدم دورة كاملة فمستودع: كيتحمّل، كيمشي للشاحن، وكيفريغ — كلشي بأرقام حية من نفس موديل الحركة.</p>
+      <ul>
+        <li>وضع يدوي: سلايدرات السرعة والانعطاف للعجلات</li>
+        <li>X-Ray كيبيّن البطارية والمحركات من الداخل</li>
+        <li>أشعة LiDAR وحقل الأمان قدام الروبوت</li>
+      </ul>
+      <a class="btn" href="dist/agv.html">افتح السيمولاتور</a>
+    </section>
+
+  </div>
+
+  <section class="how">
+    <h2>كيفاش تخدم؟</h2>
+    <ol>
+      <li>اضغط «افتح السيمولاتور» على أي بطاقة — الصفحة كتفتح مباشرة من جهازك، بلا إنترنت.</li>
+      <li>الأزرار والسلايدرات كيبدّلو الوضعية؛ سحب بالفأرة كيحرّك الكاميرا.</li>
+      <li>إلا ما مسّيتي والو، كيبدا جولة تلقائية (Auto Tour) وكيرجع ليك التحكم فاش تضغط.</li>
+      <li>باش تعاود البناء من السكيل المثبت: <code>.\scripts\build.ps1</code> من داخل مجلد المشروع.</li>
+      <li>باش تصنع آلة جديدة كاملة، غير قول ليا شنو هي — غادي نبنيها بنفس الهيكل.</li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  مبني بـ <bdi dir="ltr">teardown</bdi> skill على three.js — ملفات HTML مستقلة بالكامل (offline).
+</footer>
+</body>
+</html>

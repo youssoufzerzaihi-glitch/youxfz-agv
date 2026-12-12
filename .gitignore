@@ -1,0 +1,4 @@
+teardown-out/
+screenshots/
+node_modules/
+.vercel/
