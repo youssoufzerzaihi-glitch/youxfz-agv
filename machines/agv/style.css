@@ -1,4 +1,5 @@
 /* AGV overlay console (Arabic, RTL). Loaded after kit/style.css by build.mjs. */
+#gl, #app { touch-action: none; }
 .agv-ui {
   position: absolute; inset: 0; pointer-events: none; z-index: 5;
   font-family: "Segoe UI", Tahoma, Arial, sans-serif; color: #17202a;
@@ -26,7 +27,7 @@
 .agv-ui .battbar i { display: block; height: 100%; width: 80%; background: #35c759; transition: width .2s linear; }
 .agv-ui .manualbox { margin-top: 10px; border-top: 1px solid #e3e8ec; padding-top: 8px; }
 .agv-ui .mrow { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #43536a; padding: 3px 0; }
-.agv-ui .mrow input { flex: 1; accent-color: #e4572e; }
+.agv-ui .mrow input { flex: 1; accent-color: #e4572e; min-width: 60px; }
 .agv-ui .mrow b { min-width: 38px; text-align: left; font-variant-numeric: tabular-nums; }
 .agv-ui .mhint { margin: 4px 0 0; font-size: 11px; color: #8494a5; line-height: 1.5; }
 
@@ -37,7 +38,7 @@
 }
 .agv-ui button {
   pointer-events: auto; cursor: pointer; border: 1px solid #c9d2da; background: #fff; color: #17202a;
-  font-family: inherit; font-size: 13.5px; font-weight: 600;
+  font-family: inherit; font-size: 13.5px; font-weight: 600; touch-action: manipulation;
   padding: 8px 14px; border-radius: 999px; transition: background .12s, color .12s, border-color .12s;
 }
 .agv-ui button:hover { border-color: #e4572e; }
@@ -64,9 +65,48 @@
   padding: 4px 12px; border-radius: 999px; white-space: nowrap; pointer-events: none;
 }
 .agv-ui.capture-ui .tourchip, .agv-ui.capture-ui .hint { display: none; }
-@media (max-width: 820px) {
-  .agv-ui .gauges { width: 196px; padding: 10px 12px; }
+
+/* tablets / small screens / short landscape phones: single-row scrollable controls, compact panels */
+@media (max-width: 820px), (max-height: 500px) {
+  .agv-ui .gauges { width: 200px; padding: 10px 12px; }
+  .agv-ui .titlecard { padding: 9px 14px; }
   .agv-ui .titlecard h1 { font-size: 17px; }
+  .agv-ui .titlecard p { display: none; }
   .agv-ui .hint { display: none; }
   .agv-ui .tourchip { display: none; }
+  .agv-ui .controls {
+    flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .agv-ui .controls::-webkit-scrollbar { display: none; }
+  .agv-ui .sep { display: none; }
+}
+
+/* phones in portrait */
+@media (max-width: 560px) {
+  .agv-ui .gauges { width: 152px; top: 10px; left: 10px; padding: 9px 11px; }
+  .agv-ui .gauges .row { font-size: 12px; padding: 2px 0; }
+  .agv-ui .gauges .hide-m { display: none; }
+  .agv-ui .ghead { font-size: 12.5px; margin-bottom: 5px; }
+  .agv-ui .battrow { font-size: 12px; padding-top: 5px; }
+  .agv-ui .titlecard { top: 10px; right: 10px; padding: 8px 12px; max-width: 44vw; }
+  .agv-ui .titlecard h1 { font-size: 15px; }
+  .agv-ui .controls { bottom: 10px; padding: 8px 9px; gap: 6px; max-width: calc(100vw - 14px); }
+  .agv-ui button { font-size: 12px; padding: 7px 11px; white-space: nowrap; }
+  .agv-ui .mrow { font-size: 12px; }
+  .agv-ui .mrow b { min-width: 32px; }
+}
+
+/* phones in landscape (short screens): keep panels compact, 3D gets the width */
+@media (max-height: 500px) and (orientation: landscape) {
+  .agv-ui .titlecard { top: 10px; right: 12px; padding: 8px 12px; }
+  .agv-ui .titlecard h1 { font-size: 16px; }
+  .agv-ui .titlecard p { display: none; }
+  .agv-ui .gauges { top: 10px; left: 12px; width: 212px; padding: 10px 12px; }
+  .agv-ui .gauges .row { font-size: 12px; padding: 2px 0; }
+  .agv-ui .controls { bottom: 10px; padding: 7px 10px; }
+  .agv-ui button { font-size: 12.5px; padding: 7px 12px; }
+  .agv-ui .tourchip { display: none; }
+  .agv-ui .gauges .hide-m { display: none; }
+  .agv-ui .hint { display: none; }
 }

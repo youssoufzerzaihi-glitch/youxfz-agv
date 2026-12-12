@@ -38,10 +38,10 @@ const UI_HTML = `
   <div class="panel gauges">
     <div class="ghead">القياسات الحية</div>
     <div class="row"><span>السرعة</span><b id="r-speed">0.00 م/ث</b></div>
-    <div class="row"><span>عجلة يسار</span><b id="r-rpml">0 دورة/د</b></div>
-    <div class="row"><span>عجلة يمين</span><b id="r-rpmr">0 دورة/د</b></div>
-    <div class="row"><span>الاتجاه</span><b id="r-head">0°</b></div>
-    <div class="row"><span>المسافة</span><b id="r-dist">0.0 م</b></div>
+    <div class="row hide-m"><span>عجلة يسار</span><b id="r-rpml">0 دورة/د</b></div>
+    <div class="row hide-m"><span>عجلة يمين</span><b id="r-rpmr">0 دورة/د</b></div>
+    <div class="row hide-m"><span>الاتجاه</span><b id="r-head">0°</b></div>
+    <div class="row hide-m"><span>المسافة</span><b id="r-dist">0.0 م</b></div>
     <div class="row"><span>الحالة</span><b id="r-mode">—</b></div>
     <div class="row"><span>المحطة</span><b id="r-station">—</b></div>
     <div class="battrow"><span>البطارية</span><b id="r-batt">0%</b></div>
@@ -201,11 +201,19 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
     return new THREE.Vector3(
       target.x + d * ce * Math.cos(az), target.y + d * Math.sin(el), target.z + d * ce * Math.sin(az));
   };
+  const aspectNow = () => {
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    return w / Math.max(1, h);
+  };
   const camFor = (pose, view) => {
     const thDeg = pose.th * R2D;
+    // Portrait screens have a very narrow horizontal field of view: pull the
+    // camera back so the subject is not cropped by the side panels.
+    const a = aspectNow();
+    const dm = a < 1 ? clamp(1.05 / Math.max(a, 0.3), 1, 2.2) : 1;
     if (view === 'plan') {
       const tgt = new THREE.Vector3(0, 0, 0);
-      return {pos: sph(tgt, 195 + off.az, 78 + off.el, 9.4 * off.k), look: tgt};
+      return {pos: sph(tgt, 195 + off.az, 78 + off.el, 9.4 * off.k * dm), look: tgt};
     }
     const P = new THREE.Vector3(pose.x, 0, pose.z);
     if (view === 'lidar') {
@@ -214,14 +222,14 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
       // aim between the puck and the deck centre so the robot stays in frame,
       // camera on the right side (the tote exits on the left at DROP)
       const tgt = new THREE.Vector3(lx * 0.65 + pose.x * 0.35, DIM.lidarY * 0.7, lz * 0.65 + pose.z * 0.35);
-      return {pos: sph(tgt, thDeg + 160 + off.az, 40 + off.el, 3.0 * off.k), look: tgt};
+      return {pos: sph(tgt, thDeg + 160 + off.az, 40 + off.el, 3.0 * off.k * dm), look: tgt};
     }
     if (view === 'mech') {
       const tgt = new THREE.Vector3(pose.x, 0.25, pose.z);
-      return {pos: sph(tgt, thDeg + 55 + off.az, 15 + off.el, 2.6 * off.k), look: tgt};
+      return {pos: sph(tgt, thDeg + 55 + off.az, 15 + off.el, 2.6 * off.k * dm), look: tgt};
     }
     const tgt = new THREE.Vector3(pose.x, 0.3, pose.z);
-    return {pos: sph(tgt, thDeg + 140 + off.az, 32 + off.el, 4.6 * off.k), look: tgt};
+    return {pos: sph(tgt, thDeg + 140 + off.az, 32 + off.el, 4.6 * off.k * dm), look: tgt};
   };
   const camPos = new THREE.Vector3(0, 8, 8), camLook = new THREE.Vector3();
   let camInit = false;
