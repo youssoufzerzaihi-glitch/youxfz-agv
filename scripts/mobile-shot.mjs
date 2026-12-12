@@ -62,5 +62,31 @@ for (const v of views) {
   console.log(`${v.name} | ${v.width}x${v.height} | errors: ${errors.length ? errors.join(' ;; ') : 'none'} | ${shot}`);
   await ctx.close();
 }
+// Part-exploration shots: tap hotspots (lidar, then motor -> xray, then battery)
+{
+  const ctx = await browser.newContext({
+    viewport: {width: 844, height: 390}, isMobile: true, hasTouch: true,
+    deviceScaleFactor: 2, userAgent: UA,
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(file, {waitUntil: 'load', timeout: 60000});
+  await page.waitForTimeout(13000); // follow beat: hotspots visible
+  const shot = async (name) => {
+    await page.screenshot({path: path.join(shotsDir, name)});
+    console.log(`${name} | card: ${await page.locator('#pc-title').textContent()} | errors: ${errors.length ? errors.join(' ;; ') : 'none'}`);
+  };
+  await page.click('[data-part="lidar"]');
+  await page.waitForTimeout(3000);
+  await shot('agv-mobile-part-lidar.png');
+  await page.click('[data-part="motor"]'); // enables xray, revealing the battery chip
+  await page.waitForTimeout(2000);
+  await page.click('[data-part="battery"]');
+  await page.waitForTimeout(3000);
+  await shot('agv-mobile-part-battery.png');
+  await ctx.close();
+}
 await browser.close();
 console.log('MOBILE SHOTS DONE');

@@ -40,7 +40,8 @@ export function buildAGV() {
   const hubMat = std('#9aa3ab', 0.45, 0.85);
   const steelMat = std('#7d8894', 0.45, 0.8);
   const markerMat = std('#f2b632', 0.5, 0.0, {emissive: '#f2b632', emissiveIntensity: 0.35});
-  const shellMats = [shellMat, deckMat, stripeMat, skirtMat];
+  const trayMat = std('#2e343b', 0.65, 0.3);
+  const shellMats = [shellMat, deckMat, stripeMat, skirtMat, trayMat];
 
   const g = new THREE.Group();
   const L = DIM.len, W = DIM.wid;
@@ -49,17 +50,22 @@ export function buildAGV() {
   g.add(box(L + 0.02, 0.10, W + 0.02, skirtMat, 0, 0.15, 0));
   const shell = box(L, 0.19, W, shellMat, 0, 0.255, 0); g.add(shell);
   g.add(box(L + 0.006, 0.045, W + 0.006, stripeMat, 0, 0.205, 0));
-  g.add(box(L * 0.99, 0.03, W * 0.99, deckMat, 0, DIM.deckY - 0.015, 0));
+  const deckMesh = box(L * 0.99, 0.03, W * 0.99, deckMat, 0, DIM.deckY - 0.015, 0);
+  deckMesh.userData.part = 'load';
+  g.add(deckMesh);
   // deck lip rails
   g.add(box(L * 0.99, 0.022, 0.02, darkMat, 0, DIM.deckY + 0.008, W / 2 - 0.02));
   g.add(box(L * 0.99, 0.022, 0.02, darkMat, 0, DIM.deckY + 0.008, -W / 2 + 0.02));
 
   // front sensor bar (+x) and dots
-  g.add(box(0.03, 0.09, W * 0.72, darkMat, L / 2 + 0.004, 0.22, 0));
+  const frontBar = box(0.03, 0.09, W * 0.72, darkMat, L / 2 + 0.004, 0.22, 0);
+  frontBar.userData.part = 'safety';
+  g.add(frontBar);
   for (const zs of [-1, 1]) {
     const eye = cylZ(0.016, 0.012, std('#10151a', 0.25, 0.4), 16);
     eye.geometry.rotateY(Math.PI / 2); // axis -> x
     eye.position.set(L / 2 + 0.02, 0.22, zs * W * 0.24);
+    eye.userData.part = 'safety';
     g.add(eye);
   }
   // rear panel + e-stop + status screen on the deck
@@ -71,7 +77,7 @@ export function buildAGV() {
 
   // internals (revealed by x-ray): battery cells, drive motors, controller
   const inner = new THREE.Group();
-  const tray = box(0.64, 0.09, 0.46, darkMat, 0, 0.195, 0); tray.castShadow = false; inner.add(tray);
+  const tray = box(0.64, 0.09, 0.46, trayMat, 0, 0.195, 0); tray.castShadow = false; inner.add(tray);
   const cellMat = std('#3a6ea8', 0.5, 0.2);
   for (let i = 0; i < 8; i++) {
     const c = box(0.06, 0.08, 0.40, cellMat, -0.245 + i * 0.07, 0.20, 0);
@@ -82,8 +88,10 @@ export function buildAGV() {
   const motorMat = std('#565f68', 0.4, 0.8);
   for (const zs of [-1, 1]) {
     const mot = cylZ(0.056, 0.13, motorMat, 20);
+    mot.userData.part = 'motor';
     mot.position.set(0, DIM.wheelR, zs * (DIM.track / 2 - 0.11)); mot.castShadow = false; inner.add(mot);
     const gear = cylZ(0.038, 0.02, hubMat, 18);
+    gear.userData.part = 'motor';
     gear.position.set(0, DIM.wheelR, zs * (DIM.track / 2 - 0.03)); gear.castShadow = false; inner.add(gear);
   }
   const board = box(0.30, 0.014, 0.22, std('#1e7a46', 0.6, 0.1), -0.05, 0.285, 0);
@@ -92,11 +100,13 @@ export function buildAGV() {
     const chip = box(0.06, 0.012, 0.05, darkMat, -0.14 + i * 0.09, 0.298, (i % 2 ? 0.05 : -0.05));
     chip.castShadow = false; inner.add(chip);
   }
+  inner.traverse((o) => { if (o.isMesh && !o.userData.part) o.userData.part = 'battery'; });
   g.add(inner);
 
   // wheels: tire + tread lugs + hub + one accent marker so rotation reads
   const buildWheel = (side) => { // side +1 = left (+z), -1 = right
     const spin = new THREE.Group();
+    spin.userData.part = 'motor';
     spin.position.set(0, DIM.wheelR, side * DIM.track / 2);
     const tire = cylZ(DIM.wheelR, DIM.wheelW, tireMat, 30); spin.add(tire);
     for (let k = 0; k < 14; k++) {
@@ -125,9 +135,11 @@ export function buildAGV() {
   }
 
   // LiDAR: mast + spinning puck + scan rays/dots
-  g.add(cylY(0.017, 0.20, darkMat, DIM.lidarX, 0.46, 0));
+  const mast = cylY(0.017, 0.20, darkMat, DIM.lidarX, 0.46, 0);
+  mast.userData.part = 'lidar';
+  g.add(mast);
   g.add(cylY(0.055, 0.03, darkMat, DIM.lidarX, DIM.lidarY - 0.032, 0));
-  const rotor = new THREE.Group(); rotor.position.set(DIM.lidarX, DIM.lidarY, 0); g.add(rotor);
+  const rotor = new THREE.Group(); rotor.position.set(DIM.lidarX, DIM.lidarY, 0); rotor.userData.part = 'lidar'; g.add(rotor);
   rotor.add(cylY(0.050, 0.046, std('#22262b', 0.35, 0.25), 0, 0, 0, 28));
   const winMat = std('#0d2b2b', 0.25, 0.1, {emissive: '#37e0d4', emissiveIntensity: 1.1});
   rotor.add(cylY(0.051, 0.018, winMat, 0, 0, 0, 28));
@@ -148,7 +160,7 @@ export function buildAGV() {
   }
 
   // safety scanner field: yellow caution sector, red stop sector, ahead of the nose
-  const safety = new THREE.Group(); safety.position.set(L / 2, 0, 0); g.add(safety);
+  const safety = new THREE.Group(); safety.position.set(L / 2, 0, 0); safety.userData.part = 'safety'; g.add(safety);
   const sector = (r0, r1, color, op) => {
     const m = new THREE.Mesh(
       new THREE.RingGeometry(r0, r1, 24, 1, -0.5, 1.0),
@@ -161,7 +173,9 @@ export function buildAGV() {
 
   // signal tower on the rear-left deck corner: blue charge / amber dwell / green drive
   const towerX = -L / 2 + 0.09, towerZ = W / 2 - 0.09;
-  g.add(cylY(0.015, 0.20, darkMat, towerX, DIM.deckY + 0.10, towerZ));
+  const towerPole = cylY(0.015, 0.20, darkMat, towerX, DIM.deckY + 0.10, towerZ);
+  towerPole.userData.part = 'signal';
+  g.add(towerPole);
   const lens = (dy, emissive) => std('#15181c', 0.3, 0.1, {emissive, emissiveIntensity: 0.12});
   const lightMats = {
     blue: lens(0, '#3a7bd5'),
@@ -170,6 +184,7 @@ export function buildAGV() {
   };
   for (const [key, dy] of [['blue', 0.035], ['amber', 0.072], ['green', 0.109]]) {
     const m = cylY(0.022, 0.03, lightMats[key], towerX, DIM.deckY + dy + 0.12, towerZ, 18);
+    m.userData.part = 'signal';
     g.add(m);
   }
 
@@ -178,6 +193,7 @@ export function buildAGV() {
   const toteDark = std('#b95f1d', 0.7, 0.0, {transparent: true});
   const toteInner = std('#8a4d16', 0.8, 0.0, {transparent: true});
   const tote = new THREE.Group();
+  tote.userData.part = 'load';
   tote.add(box(0.52, 0.30, 0.36, toteMat, 0, 0.15, 0));
   tote.add(box(0.56, 0.035, 0.40, toteDark, 0, 0.30, 0));
   tote.add(box(0.46, 0.02, 0.30, toteInner, 0, 0.305, 0));

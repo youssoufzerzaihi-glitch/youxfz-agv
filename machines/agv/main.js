@@ -52,6 +52,14 @@ const UI_HTML = `
       <p class="mhint">سرعة م/ث · انعطاف راديان/ث — العجلات تتبع نفس معادلات الأوتوماتيك</p>
     </div>
   </div>
+  <div id="hotspots"></div>
+  <div id="partcard" class="panel" hidden>
+    <button id="pc-close" aria-label="إغلاق">✕</button>
+    <h3 id="pc-title"></h3>
+    <p id="pc-desc"></p>
+    <div class="pc-datum"><span>القياس الحالي</span><b id="pc-datum">—</b></div>
+    <div class="pc-nav"><button id="pc-prev">‹ الجزء السابق</button><button id="pc-next">الجزء التالي ›</button></div>
+  </div>
   <div class="tourchip" id="tourchip"><i></i><span>جولة تلقائية — اضغط لأخذ التحكم</span></div>
   <div class="hint">اسحب: تدوير الكاميرا · عجلة الفأرة: تقريب · مسافة: إيقاف · 1–4: زوايا · L/S/X/M: مفاتيح</div>
   <nav class="controls panel">
@@ -60,6 +68,7 @@ const UI_HTML = `
     <button data-view="lidar" class="vbtn">LiDAR</button>
     <button data-view="mech" class="vbtn">المحركات والبطارية</button>
     <span class="sep"></span>
+    <button id="btn-explore" class="tbtn on">استكشف الروبوت</button>
     <button id="btn-lidar" class="tbtn">أشعة LiDAR</button>
     <button id="btn-safety" class="tbtn">حقل الأمان</button>
     <button id="btn-xray" class="tbtn">X-Ray</button>
@@ -113,6 +122,9 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
     vbtns: [...app.querySelectorAll('.vbtn')],
   };
   const btnLidar = $('#btn-lidar'), btnSafety = $('#btn-safety'), btnXray = $('#btn-xray');
+  const btnExplore = $('#btn-explore');
+  const hotspotsEl = $('#hotspots');
+  const partcardEl = $('#partcard'), pcTitle = $('#pc-title'), pcDesc = $('#pc-desc'), pcDatum = $('#pc-datum');
 
   let mode = 'auto'; // 'auto' | 'manual'
   let autoTour = !capture;
@@ -124,6 +136,100 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
   let tAuto = 0, lastTraw = -1, lastNow = performance.now();
   const off = {az: 0, el: 0, k: 1};
   const man = {x: 0, z: 0, th: 0, phiL: 0, phiR: 0, dist: 0, battery: 82, scan: 0, init: false};
+
+  // ------------------------------------------------------- part exploration
+  // Clickable hotspots projected from 3D anchors + a framed part view and an
+  // info card, like the other teardown live pages. Clicking the 3D part
+  // itself (raycast) selects the same part.
+  const lw = (pose, lx, ly, lz) => ({
+    x: pose.x + lx * Math.cos(pose.th) - lz * Math.sin(pose.th),
+    y: ly,
+    z: pose.z + lx * Math.sin(pose.th) + lz * Math.cos(pose.th),
+  });
+  const PART_ORDER = ['lidar', 'motor', 'battery', 'load', 'safety', 'signal'];
+  const PARTS = {
+    lidar: {
+      n: 1, name: 'ماسح LiDAR',
+      desc: 'يدور ويرسم خريطة المستودع حول الروبوت حتى 2.6 متر، باش يعرف موقعو ويتجنب العوائق.',
+      anchor: (p) => lw(p, DIM.lidarX, DIM.lidarY + 0.06, 0),
+      dist: 2.6, azOff: 210, el: 32, onSelect: {lidarOn: true},
+      datum: (p) => `زاوية المسح ${Math.round(((p.scan * R2D) % 360 + 360) % 360)}°`,
+    },
+    motor: {
+      n: 2, name: 'محركا القيادة والعجلتان',
+      desc: 'محركان كهربائيان، كل واحد يحرّك عجلة. الفرق بين سرعتيهما هو اللي كيدوّر الروبوت يمين ويسار.',
+      anchor: (p) => {
+        const L = lw(p, 0, DIM.wheelR, DIM.track / 2), R = lw(p, 0, DIM.wheelR, -DIM.track / 2);
+        const d2 = (q) => (q.x - camPos.x) ** 2 + (q.y - camPos.y) ** 2 + (q.z - camPos.z) ** 2;
+        return d2(L) < d2(R) ? {...L, side: 1} : {...R, side: -1};
+      },
+      dist: 2.2, azOff: 90, el: 18, onSelect: {xray: true},
+      datum: (p) => `يسار ${Math.round(p.rpmL)} · يمين ${Math.round(p.rpmR)} دورة/د`,
+    },
+    battery: {
+      n: 3, name: 'البطارية والمتحكم',
+      desc: 'حزمة بطاريات تشغّل المحركات والمتحكم. تنقص أثناء القيادة وتُشحن في محطة الشحن.',
+      anchor: (p) => lw(p, 0, 0.26, 0),
+      dist: 3.0, azOff: 85, el: 28, onSelect: {xray: true},
+      datum: (p) => `${Math.round(p.battery)}%`,
+    },
+    load: {
+      n: 4, name: 'منصة الحمل',
+      desc: 'تحمل الصندوق من محطة التحميل إلى التفريغ فوق الناقل الجانبي.',
+      anchor: (p) => p.tote.opacity > 0.5
+        ? {x: p.tote.x, y: p.tote.y + 0.55, z: p.tote.z}
+        : lw(p, 0, DIM.deckY + 0.06, 0),
+      dist: 2.6, azOff: 140, el: 32, onSelect: {},
+      datum: (p) => p.tote.opacity > 0.5 ? 'الصندوق على المنصة' : 'المنصة فارغة',
+    },
+    safety: {
+      n: 5, name: 'ماسح الأمان',
+      desc: 'ماسح ليزر أمامي كيرسم منطقتين: صفراء للتنبيه وحمراء للإيقاف الفوري إذا دخل شي عائق قدام الروبوت.',
+      anchor: (p) => lw(p, DIM.len / 2 + 0.05, 0.24, 0),
+      dist: 2.3, azOff: 175, el: 20, onSelect: {safetyOn: true},
+      datum: (p) => MODE_LABEL[p.mode] || p.mode,
+    },
+    signal: {
+      n: 6, name: 'برج الإشارة',
+      desc: 'أخضر يعني يقود، كهرماني يعني يحمّل أو يفرّغ، وأزرق يعني يشحن. هكذا يقرأ المشغّل حالة الروبوت من بعيد.',
+      anchor: (p) => lw(p, -DIM.len / 2 + 0.09, DIM.deckY + 0.26, DIM.wid / 2 - 0.09),
+      dist: 1.8, azOff: -145, el: 24, onSelect: {},
+      datum: (p) => MODE_LABEL[p.mode] || p.mode,
+    },
+  };
+  let selectedPart = null;
+  let exploreOn = true;
+  const chipEls = {};
+  for (const id of PART_ORDER) {
+    const b = document.createElement('button');
+    b.className = 'hotspot'; b.dataset.part = id;
+    b.innerHTML = `<span class="dot">${PARTS[id].n}</span><span class="lbl">${PARTS[id].name}</span>`;
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    b.addEventListener('click', (e) => { e.stopPropagation(); selectPart(id); });
+    hotspotsEl.appendChild(b);
+    chipEls[id] = b;
+  }
+  function selectPart(id) {
+    takeover();
+    selectedPart = id;
+    viewUser = 'part';
+    Object.assign(userToggles, PARTS[id].onSelect);
+    pcTitle.textContent = PARTS[id].name;
+    pcDesc.textContent = PARTS[id].desc;
+    partcardEl.hidden = false;
+  }
+  function clearSelection() {
+    selectedPart = null;
+    partcardEl.hidden = true;
+    if (viewUser === 'part') viewUser = 'follow';
+  }
+  $('#pc-close').addEventListener('click', () => clearSelection());
+  const stepPart = (d) => {
+    const i = selectedPart ? PART_ORDER.indexOf(selectedPart) : 0;
+    selectPart(PART_ORDER[(i + d + PART_ORDER.length) % PART_ORDER.length]);
+  };
+  $('#pc-prev').addEventListener('click', () => stepPart(-1));
+  $('#pc-next').addEventListener('click', () => stepPart(1));
 
   const takeover = () => {
     lastInput = performance.now();
@@ -137,7 +243,7 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
     if (autoTour) takeover(); else { autoTour = true; lastInput = performance.now(); }
   });
   for (const b of el.vbtns) b.addEventListener('click', () => {
-    takeover(); viewUser = b.dataset.view;
+    takeover(); clearSelection(); viewUser = b.dataset.view;
     if (viewUser === 'mech') userToggles.xray = true;
     if (viewUser === 'lidar') userToggles.lidarOn = true;
     pulse(b);
@@ -146,6 +252,13 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
     takeover(); userToggles[key] = !userToggles[key]; pulse(btn);
   });
   bindToggle(btnLidar, 'lidarOn'); bindToggle(btnSafety, 'safetyOn'); bindToggle(btnXray, 'xray');
+  btnExplore.addEventListener('click', () => {
+    takeover();
+    exploreOn = !exploreOn;
+    if (exploreOn) { if (viewUser === 'plan' && !selectedPart) viewUser = 'follow'; }
+    else clearSelection();
+    pulse(btnExplore);
+  });
   el.btnMode.addEventListener('click', () => {
     takeover();
     mode = mode === 'auto' ? 'manual' : 'auto';
@@ -167,7 +280,8 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
 
   // orbit / zoom on the canvas
   let drag = null;
-  canvas.addEventListener('pointerdown', (e) => { takeover(); drag = {x: e.clientX, y: e.clientY}; canvas.setPointerCapture(e.pointerId); });
+  let downAt = null;
+  canvas.addEventListener('pointerdown', (e) => { takeover(); drag = {x: e.clientX, y: e.clientY}; downAt = {x: e.clientX, y: e.clientY, t: performance.now()}; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => {
     if (!drag) return;
     off.az += (e.clientX - drag.x) * 0.25;
@@ -176,7 +290,24 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
     lastInput = performance.now();
   });
   const endDrag = () => { drag = null; };
-  canvas.addEventListener('pointerup', endDrag);
+  const raycaster = new THREE.Raycaster();
+  canvas.addEventListener('pointerup', (e) => {
+    const wasDrag = drag;
+    endDrag();
+    if (!wasDrag || !downAt || capture) return;
+    const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+    if (moved > 7 || performance.now() - downAt.t > 500) return;
+    const rect = canvas.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+    raycaster.setFromCamera({x: nx, y: ny}, st.camera);
+    const hits = raycaster.intersectObjects([agv.group, agv.tote], true);
+    for (const h of hits) {
+      let o = h.object;
+      while (o && !o.userData.part) o = o.parent;
+      if (o) { selectPart(o.userData.part); return; }
+    }
+  });
   canvas.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault(); takeover();
@@ -190,6 +321,8 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
     else if (k === 'l') btnLidar.click();
     else if (k === 's') btnSafety.click();
     else if (k === 'x') btnXray.click();
+    else if (k === 'e') btnExplore.click();
+    else if (k === 'escape') clearSelection();
     else if (k === 'm') el.btnMode.click();
   });
   el.manSpeed.addEventListener('input', () => { el.manSpeedV.textContent = Number(el.manSpeed.value).toFixed(2); lastInput = performance.now(); });
@@ -228,6 +361,17 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
       const tgt = new THREE.Vector3(pose.x, 0.25, pose.z);
       return {pos: sph(tgt, thDeg + 55 + off.az, 15 + off.el, 2.6 * off.k * dm), look: tgt};
     }
+    if (view === 'part' && selectedPart) {
+      const cfg = PARTS[selectedPart];
+      const a = cfg.anchor(pose);
+      // Aim between the part and the robot centre, nudged down, so the part
+      // sits in the upper frame and is not hidden behind the info card.
+      const tgt = new THREE.Vector3(
+        (a.x + pose.x) / 2,
+        (a.y + DIM.deckY + 0.15) / 2 - 0.18,
+        (a.z + pose.z) / 2);
+      return {pos: sph(tgt, thDeg + cfg.azOff + off.az, cfg.el + off.el, cfg.dist * off.k * dm), look: tgt};
+    }
     const tgt = new THREE.Vector3(pose.x, 0.3, pose.z);
     return {pos: sph(tgt, thDeg + 140 + off.az, 32 + off.el, 4.6 * off.k * dm), look: tgt};
   };
@@ -262,8 +406,38 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
     btnSafety.classList.toggle('on', eff.safetyOn);
     btnXray.classList.toggle('on', eff.xray);
     el.btnMode.classList.toggle('on', mode === 'manual');
+    btnExplore.classList.toggle('on', exploreOn);
+    if (selectedPart) pcDatum.textContent = PARTS[selectedPart].datum(pose);
     el.chip.classList.toggle('on', autoTour && !capture);
     el.chip.querySelector('span').textContent = autoTour ? 'جولة تلقائية — اضغط لأخذ التحكم' : '▶ استئناف الجولة';
+  };
+
+  const updateHotspots = (pose, eff, view) => {
+    chipEls.lidar?.parentElement?.classList.toggle('plan', view === 'plan');
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    for (const id of PART_ORDER) {
+      const chip = chipEls[id];
+      let show = exploreOn && !capture;
+      const a = show ? PARTS[id].anchor(pose) : null;
+      if (show && id === 'battery' && !eff.xray) show = false;
+      if (show && view === 'plan' && aspectNow() < 1 && id !== 'lidar') show = false;
+      const dimmed = !!selectedPart && id !== selectedPart;
+      if (show && id === 'motor' && a.side) {
+        const nx = -Math.sin(pose.th) * a.side, nz = Math.cos(pose.th) * a.side;
+        if (nx * (camPos.x - a.x) + nz * (camPos.z - a.z) <= 0) show = false;
+      }
+      if (show && id === 'safety') {
+        if (Math.cos(pose.th) * (camPos.x - a.x) + Math.sin(pose.th) * (camPos.z - a.z) <= 0) show = false;
+      }
+      if (!show) { chip.style.display = 'none'; continue; }
+      const pr = st.project(a);
+      if (!pr.visible) { chip.style.display = 'none'; continue; }
+      chip.style.display = '';
+      chip.style.opacity = dimmed ? '0.45' : '';
+      chip.style.left = `${clamp(pr.x, 26, w - 26)}px`;
+      chip.style.top = `${clamp(pr.y, 26, h - 26)}px`;
+      chip.classList.toggle('on', selectedPart === id);
+    }
   };
 
   // --------------------------------------------------------------------- frame
@@ -273,7 +447,7 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
     if (capture || t === lastTraw) dt = 0;
     lastTraw = t; lastNow = now;
 
-    if (!capture && !autoTour && now - lastInput > 25000 && mode === 'auto') autoTour = true;
+    if (!capture && !autoTour && now - lastInput > 25000 && mode === 'auto') { autoTour = true; clearSelection(); }
 
     let pose;
     if (mode === 'manual' && !capture) {
@@ -296,7 +470,8 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
       pose = poseAt(capture ? t : tAuto);
     }
 
-    const view = capture ? beatView(t) : (autoTour ? beatView(tAuto) : viewUser);
+    const view = capture ? beatView(t)
+      : (selectedPart ? 'part' : (autoTour ? beatView(tAuto) : viewUser));
     const eff = (capture || autoTour) && mode === 'auto'
       ? {lidarOn: view === 'lidar', xray: view === 'mech', safetyOn: view === 'follow' || view === 'lidar'}
       : userToggles;
@@ -313,6 +488,7 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
     st.camera.position.copy(camPos);
     st.camera.lookAt(camLook);
 
+    updateHotspots(pose, eff, view);
     updatePanels(pose, view, eff);
     st.render();
     return {};

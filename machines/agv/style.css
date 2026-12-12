@@ -65,6 +65,73 @@
   padding: 4px 12px; border-radius: 999px; white-space: nowrap; pointer-events: none;
 }
 .agv-ui.capture-ui .tourchip, .agv-ui.capture-ui .hint { display: none; }
+.agv-ui.capture-ui .hotspot, .agv-ui.capture-ui #partcard { display: none !important; }
+.agv-ui { user-select: none; -webkit-user-select: none; }
+
+/* clickable exploration hotspots projected from 3D anchors */
+#hotspots { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.hotspot {
+  position: absolute; pointer-events: auto; cursor: pointer;
+  transform: translate(-50%, -50%);
+  display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  background: rgba(255,255,255,.94); border: 1.5px solid #1f7a8c; color: #17202a;
+  border-radius: 999px; padding: 4px 12px 4px 5px;
+  font-family: inherit; font-size: 12.5px; font-weight: 700;
+  box-shadow: 0 2px 8px rgba(23,32,42,.20); touch-action: manipulation;
+}
+.hotspot .dot {
+  width: 22px; height: 22px; border-radius: 50%; flex: none;
+  background: #1f7a8c; color: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+}
+.hotspot.on { border-color: #e4572e; }
+.hotspot.on .dot { background: #e4572e; }
+#hotspots.plan .hotspot { min-width: 34px; min-height: 34px; }
+#hotspots.plan .hotspot .dot { width: 24px; height: 24px; }
+.hotspot:active { transform: translate(-50%, -50%) scale(.94); }
+@media (max-width: 820px), (max-height: 500px) {
+  .hotspot { padding: 4px; }
+  .hotspot .lbl { display: none; }
+  .hotspot .dot { width: 30px; height: 30px; font-size: 14px; }
+  .hotspot { min-width: 40px; min-height: 40px; justify-content: center; }
+}
+
+/* selected-part info card */
+#partcard {
+  left: 50%; transform: translateX(-50%); bottom: 92px; z-index: 6;
+  width: min(560px, calc(100vw - 24px)); padding: 14px 18px 12px;
+}
+#partcard h3 { margin: 0 0 4px; font-size: 17px; }
+#partcard p { margin: 0; font-size: 13.5px; line-height: 1.65; color: #43536a; }
+#partcard .pc-datum {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  margin-top: 9px; padding-top: 8px; border-top: 1px dashed #d5dbe0;
+  font-size: 13px; color: #43536a;
+}
+#partcard .pc-datum b { color: #e4572e; font-variant-numeric: tabular-nums; text-align: left; }
+#partcard .pc-nav { display: flex; gap: 8px; margin-top: 10px; }
+#partcard .pc-nav button, #pc-close {
+  pointer-events: auto; cursor: pointer; touch-action: manipulation;
+  font-family: inherit; font-weight: 700; font-size: 13px;
+  border: 1px solid #c9d2da; background: #fff; color: #17202a;
+  border-radius: 999px; padding: 7px 14px;
+}
+#partcard .pc-nav button:hover, #pc-close:hover { border-color: #e4572e; }
+#pc-close {
+  position: absolute; top: 8px; left: 8px; width: 32px; height: 32px; padding: 0;
+  border-radius: 50%; font-size: 16px; line-height: 1;
+}
+@media (max-width: 560px) {
+  #partcard { bottom: 78px; padding: 11px 13px 10px; }
+  #partcard h3 { font-size: 15px; }
+  #partcard p { font-size: 12.5px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #partcard { bottom: 66px; padding: 10px 14px 9px; }
+  #partcard h3 { font-size: 15px; }
+  #partcard p { display: none; }
+  #partcard .pc-datum { margin-top: 6px; padding-top: 6px; }
+}
 
 /* tablets / small screens / short landscape phones: single-row scrollable controls, compact panels */
 @media (max-width: 820px), (max-height: 500px) {
