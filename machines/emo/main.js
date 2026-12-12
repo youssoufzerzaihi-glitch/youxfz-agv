@@ -12,7 +12,7 @@ import {poseAt, DURATION, EXPR_LABEL, MODE_LABEL} from './kin.js';
 import {buildEmo, buildEnv} from './model.js';
 
 const DEFAULTS = {
-  duration: DURATION, fps: 60, theme: 'light', accent: '#e87b2e',
+  duration: DURATION, fps: 60, theme: 'light', accent: '#ff9d7e',
   hud: {enabled: false, title: 'EMO', subtitle: 'روبوت سطح المكتب'},
   director: {enabled: false}, watermark: '',
 };
@@ -82,13 +82,13 @@ const UI_HTML = `
 
 runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
   const st = createStage(canvas, hud, {
-    bg: '#f3efe7', capture,
+    bg: '#f9f2e9', capture,
     bloom: {strength: 0.3, radius: 0.5, threshold: 1.6}, exposure: 1.0,
   });
   st.renderer.shadowMap.enabled = true;
   st.renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = st.scene;
-  scene.fog = new THREE.Fog(new THREE.Color('#f3efe7'), 18, 40);
+  scene.fog = new THREE.Fog(new THREE.Color('#f9f2e9'), 18, 40);
 
   const pmrem = new THREE.PMREMGenerator(st.renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;

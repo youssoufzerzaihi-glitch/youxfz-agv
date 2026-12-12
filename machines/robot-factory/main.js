@@ -16,7 +16,7 @@ import {buildRobot, buildEnv} from './model.js';
 
 const DURATION = 30;
 const DEFAULTS = {
-  duration: DURATION, fps: 60, theme: 'light', accent: '#e87b2e',
+  duration: DURATION, fps: 60, theme: 'light', accent: '#ff9d7e',
   hud: {enabled: false, title: 'ROBOT FACTORY', subtitle: 'مصنع روبوتات'},
   director: {enabled: false}, watermark: '',
 };
@@ -82,13 +82,13 @@ const UI_HTML = `
 
 runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
   const st = createStage(canvas, hud, {
-    bg: '#edf0f2', capture,
+    bg: '#f8f1e9', capture,
     bloom: {strength: 0.3, radius: 0.5, threshold: 1.6}, exposure: 1.0,
   });
   st.renderer.shadowMap.enabled = true;
   st.renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = st.scene;
-  scene.fog = new THREE.Fog(new THREE.Color('#edf0f2'), 20, 45);
+  scene.fog = new THREE.Fog(new THREE.Color('#f8f1e9'), 20, 45);
 
   const pmrem = new THREE.PMREMGenerator(st.renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;

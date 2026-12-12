@@ -180,3 +180,32 @@
   #partcard p { display: none; }
   #partcard .pc-datum { margin-top: 6px; padding-top: 6px; }
 }
+
+/* Pastel soft redesign (site-wide) */
+.agv-ui .panel{background:rgba(255,250,243,.92);border-color:#f3ddc8;box-shadow:0 6px 22px rgba(190,140,110,.16)}
+.agv-ui .titlecard h1{color:#4a3f4a}
+.agv-ui .ghead{color:#e86a4e}
+.agv-ui .gauges .row{color:#7d7486;border-bottom-color:#f3e4d3}
+.agv-ui .gauges .row b{color:#3d3a4d}
+.agv-ui .battrow{color:#7d7486}
+.agv-ui .battbar{background:#f3e4d3}
+.agv-ui .exrow{color:#7d7486;border-top-color:#f3e4d3}
+.agv-ui button{border-color:#eed9c4;background:#fffdf9;color:#4a3f4a}
+.agv-ui button:hover{border-color:#f0a183}
+.agv-ui button.on{background:#ff9d7e;border-color:#ff9d7e;color:#fff}
+.agv-ui button.mode.on{background:#63c7b8;border-color:#63c7b8}
+.agv-ui .tourchip{background:rgba(255,250,243,.94);border-color:#f3ddc8;color:#4a3f4a}
+.agv-ui .hint{background:rgba(255,250,243,.8);color:#97879a}
+.hotspot{border-color:#63c7b8;background:rgba(255,253,249,.95)}
+.hotspot .dot{background:#63c7b8}
+.hotspot.on{border-color:#ff9d7e}
+.hotspot.on .dot{background:#ff9d7e}
+.stchip{border-color:#b8a6c9;background:rgba(255,253,249,.94)}
+.stchip.on{border-color:#ff9d7e;background:#fff1e6}
+#partcard p{color:#7d7486}
+#partcard .pc-datum{border-top-color:#f3e4d3;color:#7d7486}
+#partcard .pc-datum b{color:#e86a4e}
+#partcard .pc-nav button,#pc-close{border-color:#eed9c4;background:#fffdf9;color:#4a3f4a}
+#partcard .pc-nav button:hover,#pc-close:hover{border-color:#f0a183}
+#station-panel{border-top-color:#f3e4d3}
+#station-panel .st-name{color:#2aa79b}
