@@ -41,7 +41,19 @@ const UI_HTML = `
     <div class="row hide-m"><span>تعبير الوجه</span><b id="r-expr">—</b></div>
     <div class="battrow"><span>البطارية</span><b id="r-batt">0%</b></div>
     <div class="battbar"><i id="r-battbar"></i></div>
-    <div class="exrow"><span>التفكيك</span><input id="explode-range" type="range" min="0" max="100" value="0"><b id="r-explode">0%</b></div>
+    <div class="row"><span>التفكيك</span><b id="r-explode">0%</b></div>
+    <div class="manualbox" id="manualbox" hidden>
+      <div class="exrow"><span>التفكيك</span><input id="man-explode" type="range" min="0" max="100" value="0"><b id="man-explode-v">0%</b></div>
+      <div class="exrow"><span>تدوير الرأس</span><input id="man-yaw" type="range" min="-60" max="60" value="0"><b id="man-yaw-v">0°</b></div>
+      <div class="exrow"><span>ميل الرأس</span><input id="man-pitch" type="range" min="-15" max="35" value="0"><b id="man-pitch-v">0°</b></div>
+      <div class="frow">
+        <button data-face="happy" class="fbtn">سعيد</button>
+        <button data-face="surprise" class="fbtn">مندهش</button>
+        <button data-face="sleepy" class="fbtn">نعسان</button>
+        <button data-face="music" class="fbtn">موسيقى</button>
+      </div>
+      <p class="mhint">فكّك الروبوت ودوّر رأسو وبدّل وجهو يدوياً — الحركة ديال الجسم تستمر</p>
+    </div>
   </div>
   <div id="hotspots"></div>
   <div id="partcard" class="panel" hidden>
@@ -54,22 +66,16 @@ const UI_HTML = `
   <div class="tourchip" id="tourchip"><i></i><span>جولة تلقائية — اضغط لأخذ التحكم</span></div>
   <div class="hint">اسحب: تدوير الكاميرا · عجلة الفأرة: تقريب · انقر على الأجزاء لاستكشافها · مسافة: إيقاف</div>
   <nav class="controls panel">
-    <button data-view="desk" class="vbtn">الطاولة</button>
+    <button data-view="desk" class="vbtn">نظرة شاملة</button>
     <button data-view="front" class="vbtn">الأمامي</button>
     <button data-view="face" class="vbtn">الوجه</button>
     <button data-view="top" class="vbtn">علوي</button>
     <button data-view="exploded" class="vbtn">متفكك</button>
     <span class="sep"></span>
     <button id="btn-explore" class="tbtn on">استكشف الروبوت</button>
-    <span class="sep"></span>
-    <button data-face="happy" class="fbtn">سعيد</button>
-    <button data-face="surprise" class="fbtn">مندهش</button>
-    <button data-face="sleepy" class="fbtn">نعسان</button>
-    <button data-face="music" class="fbtn">موسيقى</button>
-    <span class="sep"></span>
-    <button id="btn-walk" class="tbtn">مشي</button>
-    <button id="btn-dance" class="tbtn">رقص</button>
     <button id="btn-xray" class="tbtn">X-Ray</button>
+    <span class="sep"></span>
+    <button id="btn-mode" class="tbtn mode">الوضع: تلقائي</button>
     <button id="btn-pause" class="tbtn">إيقاف</button>
   </nav>
 </div>`;
@@ -110,9 +116,13 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
   const $ = (s) => app.querySelector(s);
   const el = {
     mode: $('#r-mode'), expr: $('#r-expr'), batt: $('#r-batt'), battbar: $('#r-battbar'),
-    explode: $('#r-explode'), explodeRange: $('#explode-range'),
+    explode: $('#r-explode'),
+    manualbox: $('#manualbox'),
+    manExplode: $('#man-explode'), manExplodeV: $('#man-explode-v'),
+    manYaw: $('#man-yaw'), manYawV: $('#man-yaw-v'),
+    manPitch: $('#man-pitch'), manPitchV: $('#man-pitch-v'),
     chip: $('#tourchip'),
-    btnPause: $('#btn-pause'),
+    btnPause: $('#btn-pause'), btnMode: $('#btn-mode'),
     vbtns: [...app.querySelectorAll('.vbtn')],
     fbtns: [...app.querySelectorAll('.fbtn')],
   };
@@ -130,6 +140,8 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
   const off = {az: 0, el: 0, k: 1};
   let faceOverride = null;
   let explodeOverride = null;
+  let mode = 'auto'; // 'auto' | 'manual' (like the AGV page)
+  const man = {explode: 0, yaw: 0, pitch: 0};
 
   const takeover = () => {
     lastInput = performance.now();
@@ -244,7 +256,7 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
   // ---------------------------------------------------------------- controls
   el.chip.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
-    if (autoTour) takeover(); else { autoTour = true; clearSelection(); faceOverride = null; explodeOverride = null; lastInput = performance.now(); }
+    if (autoTour) takeover(); else { autoTour = true; mode = 'auto'; el.manualbox.hidden = true; el.btnMode.textContent = 'الوضع: تلقائي'; clearSelection(); faceOverride = null; explodeOverride = null; lastInput = performance.now(); }
   });
   for (const b of el.vbtns) b.addEventListener('click', () => {
     takeover(); clearSelection(); viewUser = b.dataset.view;
@@ -256,13 +268,28 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
     faceOverride = faceOverride === b.dataset.face ? null : b.dataset.face;
     pulse(b);
   });
-  const jumpTo = (t0, view) => {
-    takeover(); clearSelection();
-    faceOverride = null; explodeOverride = null;
-    viewUser = view; tAuto = t0; lastNow = performance.now();
+  const enterMode = (m) => {
+    takeover();
+    mode = m;
+    el.manualbox.hidden = m !== 'manual';
+    el.btnMode.textContent = m === 'manual' ? 'الوضع: يدوي' : 'الوضع: تلقائي';
+    if (m === 'manual') {
+      const p = poseAt(tAuto);
+      man.explode = explodeOverride !== null ? explodeOverride : p.explode;
+      man.yaw = Math.round(p.headYaw * R2D);
+      man.pitch = Math.round(p.headPitch * R2D);
+      el.manExplode.value = Math.round(man.explode * 100);
+      el.manExplodeV.textContent = `${Math.round(man.explode * 100)}%`;
+      el.manYaw.value = man.yaw;
+      el.manYawV.textContent = `${man.yaw}°`;
+      el.manPitch.value = man.pitch;
+      el.manPitchV.textContent = `${man.pitch}°`;
+    } else {
+      faceOverride = null; explodeOverride = null;
+    }
+    pulse(el.btnMode);
   };
-  $('#btn-dance').addEventListener('click', (e) => { jumpTo(11, 'face'); pulse(e.currentTarget); });
-  $('#btn-walk').addEventListener('click', (e) => { jumpTo(5, 'front'); pulse(e.currentTarget); });
+  el.btnMode.addEventListener('click', () => enterMode(mode === 'auto' ? 'manual' : 'auto'));
   btnExplore.addEventListener('click', () => {
     takeover();
     exploreOn = !exploreOn;
@@ -278,9 +305,17 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
     el.btnPause.textContent = pausedUI ? 'تشغيل' : 'إيقاف';
     pulse(el.btnPause);
   });
-  el.explodeRange.addEventListener('input', () => {
-    takeover();
-    explodeOverride = Number(el.explodeRange.value) / 100;
+  el.manExplode.addEventListener('input', () => {
+    man.explode = Number(el.manExplode.value) / 100;
+    el.manExplodeV.textContent = `${el.manExplode.value}%`;
+  });
+  el.manYaw.addEventListener('input', () => {
+    man.yaw = Number(el.manYaw.value);
+    el.manYawV.textContent = `${el.manYaw.value}°`;
+  });
+  el.manPitch.addEventListener('input', () => {
+    man.pitch = Number(el.manPitch.value);
+    el.manPitchV.textContent = `${el.manPitch.value}°`;
   });
   addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -289,6 +324,7 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
     if (views[k]) { el.vbtns.find((b) => b.dataset.view === views[k])?.click(); }
     else if (k === 'e') btnExplore.click();
     else if (k === 'x') btnXray.click();
+    else if (k === 'm') el.btnMode.click();
     else if (k === 'escape') clearSelection();
   });
 
@@ -377,14 +413,14 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
   let camInit = false;
 
   const updatePanels = (pose, eff, view) => {
-    el.mode.textContent = (explodeOverride !== null && explodeOverride > 0.03)
+    el.mode.textContent = ((mode === 'manual' && man.explode > 0.03) || (explodeOverride !== null && explodeOverride > 0.03))
       ? 'متفكك يدوياً' : (MODE_LABEL[pose.mode] || pose.mode);
     el.expr.textContent = EXPR_LABEL[pose.expr] || pose.expr;
     el.batt.textContent = `${Math.round(pose.battery)}%`;
     el.battbar.style.width = `${pose.battery}%`;
     el.battbar.style.background = pose.battery < 25 ? '#e23b3b' : pose.battery < 50 ? '#f2b632' : '#35c759';
     el.explode.textContent = `${Math.round(pose.explode * 100)}%`;
-    if (document.activeElement !== el.explodeRange) el.explodeRange.value = Math.round(pose.explode * 100);
+    el.btnMode.classList.toggle('on', mode === 'manual');
     for (const b of el.vbtns) b.classList.toggle('on', b.dataset.view === view);
     for (const b of el.fbtns) b.classList.toggle('on', faceOverride === b.dataset.face);
     btnXray.classList.toggle('on', eff.xray);
@@ -427,7 +463,7 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
     if (capture || t === lastTraw) dt = 0;
     lastTraw = t; lastNow = now;
 
-    if (!capture && !autoTour && now - lastInput > 25000) {
+    if (!capture && !autoTour && now - lastInput > 25000 && mode === 'auto') {
       autoTour = true; clearSelection(); faceOverride = null; explodeOverride = null;
     }
 
@@ -435,7 +471,11 @@ runSim(DEFAULTS, async ({cfg, canvas, hud, capture}) => {
     const pose = poseAt(capture ? t : tAuto);
     if (!capture) {
       if (faceOverride) pose.expr = faceOverride;
-      if (explodeOverride !== null) pose.explode = explodeOverride;
+      if (mode === 'manual') {
+        pose.explode = man.explode;
+        pose.headYaw = man.yaw * D2R;
+        pose.headPitch = man.pitch * D2R;
+      } else if (explodeOverride !== null) pose.explode = explodeOverride;
     }
 
     const view = capture ? beatView(t)

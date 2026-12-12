@@ -88,6 +88,16 @@ for (const v of views) {
   await page.locator('[data-part="battery"]').dispatchEvent('click');
   await page.waitForTimeout(2500);
   await shot('emo-mobile-part-battery.png');
+  // manual mode: explode + head sliders (like the AGV manual drive)
+  await page.locator('#btn-mode').dispatchEvent('click');
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    const set = (id, v) => { const s = document.querySelector(id); s.value = v; s.dispatchEvent(new Event('input', {bubbles: true})); };
+    set('#man-explode', 70); set('#man-yaw', 35); set('#man-pitch', 18);
+  });
+  await page.waitForTimeout(2500);
+  await page.screenshot({path: path.join(shotsDir, 'emo-mobile-manual.png')});
+  console.log(`manual | box hidden: ${await page.locator('#manualbox').evaluate((e) => e.hidden)} | explode: ${await page.locator('#r-explode').textContent()} | mode btn: ${await page.locator('#btn-mode').textContent()} | errors: ${errors.length ? errors.join(' ;; ') : 'none'}`);
   await ctx.close();
 }
 await browser.close();

@@ -26,10 +26,15 @@
 }
 .agv-ui .battbar { height: 9px; border-radius: 5px; background: #e3e8ec; overflow: hidden; }
 .agv-ui .battbar i { display: block; height: 100%; width: 80%; background: #35c759; transition: width .2s linear; }
+.agv-ui .manualbox { margin-top: 10px; border-top: 1px solid #e3e8ec; padding-top: 8px; }
 .agv-ui .exrow {
   display: flex; align-items: center; gap: 8px; font-size: 13px; color: #43536a;
-  padding: 8px 0 2px; margin-top: 8px; border-top: 1px solid #e3e8ec;
+  padding: 3px 0;
 }
+.agv-ui .frow { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.agv-ui .frow button { font-size: 12px; padding: 6px 11px; }
+.agv-ui button.mode.on { background: #1f7a8c; border-color: #1f7a8c; }
+.agv-ui .mhint { margin: 6px 0 0; font-size: 11px; color: #8494a5; line-height: 1.5; }
 .agv-ui .exrow input { flex: 1; accent-color: #e87b2e; min-width: 60px; }
 .agv-ui .exrow b { min-width: 38px; text-align: left; font-variant-numeric: tabular-nums; }
 
